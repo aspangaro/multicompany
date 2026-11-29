@@ -1,0 +1,92 @@
+# Dolibarr language file - en_US - multicompany module
+# Copyright (C) 2009-2025 Regis Houssin - Copyright (C) 2025 Multicompany Community
+# License GPL-3.0-or-later
+
+Module500000Name=Multi Company
+Module500000Desc=Multi Company management: manage several entities (companies) inside a single Dolibarr installation
+ModuleMultiCompanyName=Multi Company
+
+MultiCompany=MultiCompany
+MultiCompanySetup=MultiCompany setup
+Entities=Entities
+Entity=Entity
+Options=Options
+About=About
+Infos=Infos
+ModuleId=Technical module id
+Editor=Editor
+Website=Website
+License=License
+MulticompanyCommunity=MultiCompany Community
+MulticompanyAboutText=This module is a free community rewrite of the historical multicompany module (by Régis Houssin), compatible with it: same directory name, same tables (llx_entity, llx_entity_element_sharing), same constants and same classes (ActionsMulticompany, DaoMulticompany, Multicompany REST API). Published under the GNU GPL v3 or later.
+Version=Version
+
+MasterEntity=Master entity
+MasterEntityDesc=First entity of this Dolibarr installation
+
+NewEntity=New entity
+EditEntity=Edit entity
+EntitySaved=Entity saved
+EntityDeleted=Entity deleted
+DeleteEntity=Delete entity
+ConfirmDeleteEntity=Are you sure you want to delete the entity "%s" and all of its data? This action is irreversible.
+ErrorEntityIsNotValid=Entity is not valid
+ErrorEntityLabelAlreadyExist=An entity with this label already exists
+EntityCompanyName=Company name
+EntityCompanyAddress=Address
+RedirectDomainName=Redirect domain name
+RedirectDomainNameInfo=Domain name used to automatically select this entity at login (empty for none)
+ShareElementWith=Share this entity's %s with
+Rank=Rank
+Visible=Visible
+Active=Active
+
+OptionsDesc=Options of the MultiCompany module. They apply to the whole installation.
+OptionsWarning=Warning: some options (transverse mode, sharing) change the way users and data are shared between entities. Test them on a copy before applying them to a production installation.
+Option=Option
+Status=Status
+Action=Action
+Enable=Enable
+Disable=Disable
+
+TransverseMode=Transverse mode
+TransverseModeInfo=Users are managed only in the main entity (entity 0) and shared with all other entities
+Sharings=Sharings
+SharingsInfo=Enable the cross-entity sharing of elements (thirdparties, contacts, products, categories, proposals, orders, invoices)
+TemplateManagement=Template management
+TemplateManagementInfo=Enable the creation of entities from template entities (advanced feature)
+FeaturesLevel=Features level
+FeaturesLevelInfo=0 = stable features only, 1 = stable + experimental features (entity swap with the master)
+SharingsByElement=Sharing by element
+SharingsByElementInfo=Enable the fine-grained sharing of individual records (thirdparties, contacts, products, categories)
+
+ThirdpartySharing=Third parties sharing
+ThirdpartySharingInfo=Share third parties records between entities
+ContactSharing=Contacts sharing
+ContactSharingInfo=Share contacts records between entities
+ProductSharing=Products/services sharing
+ProductSharingInfo=Share products and services records between entities
+CategorySharing=Categories sharing
+CategorySharingInfo=Share categories between entities
+ProposalSharing=Customer proposals sharing
+ProposalSharingInfo=Share customer proposals between entities (requires the third parties sharing)
+OrderSharing=Customer orders sharing
+OrderSharingInfo=Share customer orders between entities (requires the third parties sharing)
+InvoiceSharing=Customer invoices sharing
+InvoiceSharingInfo=Share customer invoices between entities (requires the third parties sharing)
+
+ThirdpartySharingByElement=Third parties sharing by element
+ContactSharingByElement=Contacts sharing by element
+ProductSharingByElement=Products/services sharing by element
+CategorySharingByElement=Categories sharing by element
+SharingByElementOfElementInfo=Fine-grained sharing of individual records of this type, per pair of entities
+
+ThirdpartyShareAllByDefault=Share all third parties by default
+ContactShareAllByDefault=Share all contacts by default
+ProductShareAllByDefault=Share all products/services by default
+CategoryShareAllByDefault=Share all categories by default
+ShareAllByDefaultInfo=Records of this type are shared with every eligible entity by default; the fine-grained sharing then stores exclusions instead of sharings
+
+MulticompanyEntities=Companies
+FeatureNeedMulticompanyModuleInstalled=The MultiCompany module must be installed and enabled to use this feature
+MultiCompanySetupDesc=Create and manage the entities (companies) of this Dolibarr installation, their company identity and their sharing configuration.

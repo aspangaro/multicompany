@@ -1,0 +1,12 @@
+# Editor / OS
+*.bak
+*.orig
+*~
+.DS_Store
+.idea/
+.vscode/
+nbproject/
+Thumbs.db
+
+# Local test documents
+/documents/

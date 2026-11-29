@@ -1,0 +1,92 @@
+# Dolibarr language file - fr_FR - module multicompany
+# Copyright (C) 2009-2025 Regis Houssin - Copyright (C) 2025 Multicompany Community
+# Licence GPL-3.0-or-later
+
+Module500000Name=Multi Sociétés
+Module500000Desc=Gestion multi-sociétés : gère plusieurs entités (sociétés) au sein d'une seule installation Dolibarr
+ModuleMultiCompanyName=Multi Sociétés
+
+MultiCompany=Multi Sociétés
+MultiCompanySetup=Configuration Multi Sociétés
+Entities=Entités
+Entity=Entité
+Options=Options
+About=À propos
+Infos=Informations
+ModuleId=Identifiant technique du module
+Editor=Éditeur
+Website=Site web
+License=Licence
+MulticompanyCommunity=Communauté MultiCompany
+MulticompanyAboutText=Ce module est une réécriture communautaire et libre du module multicompany historique (de Régis Houssin), compatible avec celui-ci : même nom de répertoire, mêmes tables (llx_entity, llx_entity_element_sharing), mêmes constantes et mêmes classes (ActionsMulticompany, DaoMulticompany, API REST Multicompany). Publié sous licence GNU GPL v3 ou ultérieure.
+Version=Version
+
+MasterEntity=Entité maître
+MasterEntityDesc=Première entité de cette installation Dolibarr
+
+NewEntity=Nouvelle entité
+EditEntity=Modifier l'entité
+EntitySaved=Entité enregistrée
+EntityDeleted=Entité supprimée
+DeleteEntity=Supprimer l'entité
+ConfirmDeleteEntity=Êtes-vous sûr de vouloir supprimer l'entité "%s" et toutes ses données ? Cette action est irréversible.
+ErrorEntityIsNotValid=L'entité n'est pas valide
+ErrorEntityLabelAlreadyExist=Une entité portant ce libellé existe déjà
+EntityCompanyName=Nom de la société
+EntityCompanyAddress=Adresse
+RedirectDomainName=Nom de domaine de redirection
+RedirectDomainNameInfo=Nom de domaine utilisé pour sélectionner automatiquement cette entité à la connexion (vide pour aucun)
+ShareElementWith=Partager les %s de cette entité avec
+Rank=Rang
+Visible=Visible
+Active=Actif
+
+OptionsDesc=Options du module MultiCompany. Elles s'appliquent à toute l'installation.
+OptionsWarning=Attention : certaines options (mode transverse, partage) modifient la façon dont les utilisateurs et les données sont partagés entre les entités. Testez-les sur une copie avant de les appliquer à une installation de production.
+Option=Option
+Status=Statut
+Action=Action
+Enable=Activer
+Disable=Désactiver
+
+TransverseMode=Mode transverse
+TransverseModeInfo=Les utilisateurs sont gérés uniquement dans l'entité principale (entité 0) et partagés avec toutes les autres entités
+Sharings=Partages
+SharingsInfo=Active le partage d'éléments entre entités (tiers, contacts, produits, catégories, propositions, commandes, factures)
+TemplateManagement=Gestion des modèles
+TemplateManagementInfo=Active la création d'entités à partir d'entités modèles (fonctionnalité avancée)
+FeaturesLevel=Niveau des fonctionnalités
+FeaturesLevelInfo=0 = fonctionnalités stables uniquement, 1 = fonctionnalités stables + expérimentales (échange d'entité avec le maître)
+SharingsByElement=Partage par élément
+SharingsByElementInfo=Active le partage fin d'enregistrements individuels (tiers, contacts, produits, catégories)
+
+ThirdpartySharing=Partage des tiers
+ThirdpartySharingInfo=Partage les fiches de tiers entre les entités
+ContactSharing=Partage des contacts
+ContactSharingInfo=Partage les fiches de contacts entre les entités
+ProductSharing=Partage des produits/services
+ProductSharingInfo=Partage les fiches de produits et services entre les entités
+CategorySharing=Partage des catégories
+CategorySharingInfo=Partage les catégories entre les entités
+ProposalSharing=Partage des propositions commerciales
+ProposalSharingInfo=Partage les propositions commerciales entre les entités (nécessite le partage des tiers)
+OrderSharing=Partage des commandes clients
+OrderSharingInfo=Partage les commandes clients entre les entités (nécessite le partage des tiers)
+InvoiceSharing=Partage des factures clients
+InvoiceSharingInfo=Partage les factures clients entre les entités (nécessite le partage des tiers)
+
+ThirdpartySharingByElement=Partage des tiers par élément
+ContactSharingByElement=Partage des contacts par élément
+ProductSharingByElement=Partage des produits/services par élément
+CategorySharingByElement=Partage des catégories par élément
+SharingByElementOfElementInfo=Partage fin d'enregistrements individuels de ce type, par paire d'entités
+
+ThirdpartyShareAllByDefault=Partager tous les tiers par défaut
+ContactShareAllByDefault=Partager tous les contacts par défaut
+ProductShareAllByDefault=Partager tous les produits/services par défaut
+CategoryShareAllByDefault=Partager toutes les catégories par défaut
+ShareAllByDefaultInfo=Les enregistrements de ce type sont partagés avec toutes les entités éligibles par défaut ; le partage fin stocke alors des exclusions au lieu de partages
+
+MulticompanyEntities=Sociétés
+FeatureNeedMulticompanyModuleInstalled=Le module MultiCompany doit être installé et activé pour utiliser cette fonctionnalité
+MultiCompanySetupDesc=Créez et gérez les entités (sociétés) de cette installation Dolibarr, leur identité de société et leur configuration de partage.
