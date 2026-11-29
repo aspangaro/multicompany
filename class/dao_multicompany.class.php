@@ -118,6 +118,17 @@ class DaoMulticompany extends CommonObject
 			return 1;
 		}
 
+		// Cache lookup (Memcached / Redis, see lib/multicompany.lib.php)
+		if (empty($url) && ($cacherow = getCache('mc_entity_'.((int) $id))) !== false && is_array($cacherow) && !empty($cacherow['id'])) {
+			foreach ($cacherow as $key => $value) {
+				$this->$key = $value;
+			}
+			if ($getconstants && is_object($user) && !empty($user->login)) {
+				$this->getConstants();
+			}
+			return 1;
+		}
+
 		$sql = "SELECT rowid, label, description, url, options, visible, active, rang";
 		$sql .= " FROM ".MAIN_DB_PREFIX."entity";
 		if (!empty($url)) {
@@ -150,6 +161,19 @@ class DaoMulticompany extends CommonObject
 		$this->rang			= $obj->rang;
 
 		$this->fetch_optionals();
+
+		// Cache the entity's own row (constants keep their own cache entry)
+		setCache('mc_entity_'.$this->id, array(
+			'id'			=> $this->id,
+			'label'			=> $this->label,
+			'description'	=> $this->description,
+			'url'			=> $this->url,
+			'options'		=> $this->options,
+			'visible'		=> $this->visible,
+			'active'		=> $this->active,
+			'rang'			=> $this->rang,
+			'array_options'	=> $this->array_options
+		));
 
 		if ($getconstants && is_object($user) && !empty($user->login)) {
 			$this->getConstants();
@@ -309,6 +333,8 @@ class DaoMulticompany extends CommonObject
 
 		if (empty($error)) {
 			$this->db->commit();
+			clearCache('mc_entity_'.((int) $id));
+			clearCache('mc_constants_'.((int) $id));
 			return 1;
 		} else {
 			$this->error .= ($this->error ? ' ' : '').$this->db->lasterror();
@@ -422,6 +448,8 @@ class DaoMulticompany extends CommonObject
 
 		dol_syslog(get_class($this)."::delete success id=".$id);
 		$this->db->commit();
+		clearCache('mc_entity_'.((int) $id));
+		clearCache('mc_constants_'.((int) $id));
 
 		// Remove the entity's own documents directory (DOL_DATA_ROOT/<entity id>), only if the
 		// admin explicitly opted in. Done after the DB transaction is committed: a filesystem
@@ -605,6 +633,17 @@ class DaoMulticompany extends CommonObject
 
 		$this->db->commit();
 		dol_syslog(get_class($this)."::promoteToMaster success id=".$id);
+
+		// Every cached entity object and constants set is now stale: flush them all
+		$sqlflush = "SELECT rowid FROM ".MAIN_DB_PREFIX."entity";
+		$resqlflush = $this->db->query($sqlflush);
+		if ($resqlflush) {
+			while ($objflush = $this->db->fetch_object($resqlflush)) {
+				clearCache('mc_entity_'.((int) $objflush->rowid));
+				clearCache('mc_constants_'.((int) $objflush->rowid));
+			}
+			$this->db->free($resqlflush);
+		}
 
 		// Swap the per-entity documents directories: the master entity's documents live in
 		// DOL_DATA_ROOT/<module> while other entities live in DOL_DATA_ROOT/<id>/<module>.
@@ -1205,13 +1244,25 @@ class DaoMulticompany extends CommonObject
 	 */
 	public function getConstants()
 	{
-		$sql = "SELECT name, value FROM ".MAIN_DB_PREFIX."const";
-		$sql .= " WHERE entity = ".((int) $this->id);
+		$cachekey = 'mc_constants_'.((int) $this->id);
+		$constants = getCache($cachekey);
+		if ($constants === false || !is_array($constants)) {
+			$sql = "SELECT name, value FROM ".MAIN_DB_PREFIX."const";
+			$sql .= " WHERE entity = ".((int) $this->id);
 
-		$resql = $this->db->query($sql);
-		if (!$resql) {
-			$this->error = $this->db->lasterror();
-			return -1;
+			$resql = $this->db->query($sql);
+			if (!$resql) {
+				$this->error = $this->db->lasterror();
+				return -1;
+			}
+
+			$constants = array();
+			while ($obj = $this->db->fetch_object($resql)) {
+				$constants[$obj->name] = $obj->value;
+			}
+			$this->db->free($resql);
+
+			setCache($cachekey, $constants);
 		}
 
 		$this->name = '';
@@ -1225,38 +1276,37 @@ class DaoMulticompany extends CommonObject
 		$this->currency_code = '';
 		$this->language_code = '';
 
-		while ($obj = $this->db->fetch_object($resql)) {
-			switch ($obj->name) {
+		foreach ($constants as $name => $value) {
+			switch ($name) {
 				case 'MAIN_INFO_SOCIETE_NOM':
-					$this->name = $obj->value;
+					$this->name = $value;
 					break;
 				case 'MAIN_INFO_SOCIETE_ADDRESS':
-					$this->address = $obj->value;
+					$this->address = $value;
 					break;
 				case 'MAIN_INFO_SOCIETE_ZIP':
-					$this->zip = $obj->value;
+					$this->zip = $value;
 					break;
 				case 'MAIN_INFO_SOCIETE_TOWN':
-					$this->town = $obj->value;
+					$this->town = $value;
 					break;
 				case 'MAIN_INFO_SOCIETE_STATE':
-					$this->state_id = $obj->value;
+					$this->state_id = $value;
 					break;
 				case 'MAIN_INFO_SOCIETE_COUNTRY':
-					$tmparray = explode(':', $obj->value);
+					$tmparray = explode(':', $value);
 					$this->country_id = (isset($tmparray[0]) ? $tmparray[0] : '');
 					$this->country_code = (isset($tmparray[1]) ? $tmparray[1] : '');
 					$this->country_label = (isset($tmparray[2]) ? $tmparray[2] : '');
 					break;
 				case 'MAIN_MONNAIE':
-					$this->currency_code = $obj->value;
+					$this->currency_code = $value;
 					break;
 				case 'MAIN_LANG_DEFAULT':
-					$this->language_code = $obj->value;
+					$this->language_code = $value;
 					break;
 			}
 		}
-		$this->db->free($resql);
 
 		return 1;
 	}
@@ -1286,6 +1336,8 @@ class DaoMulticompany extends CommonObject
 		$resql = $this->db->query($sql);
 		if (!empty($resql)) {
 			$this->db->commit();
+			clearCache('mc_entity_'.((int) $id));
+			clearCache('mc_constants_'.((int) $id));
 			return 1;
 		} else {
 			$this->error = $this->db->lasterror();

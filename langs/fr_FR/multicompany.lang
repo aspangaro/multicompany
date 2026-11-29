@@ -90,3 +90,20 @@ ShareAllByDefaultInfo=Les enregistrements de ce type sont partagés avec toutes 
 MulticompanyEntities=Sociétés
 FeatureNeedMulticompanyModuleInstalled=Le module MultiCompany doit être installé et activé pour utiliser cette fonctionnalité
 MultiCompanySetupDesc=Créez et gérez les entités (sociétés) de cette installation Dolibarr, leur identité de société et leur configuration de partage.
+
+# Caches
+Caches=Caches
+CachesDesc=Moteur de cache utilisé pour les objets entités et leurs constantes (Memcached ou Redis). Une fois activé, les entités et leur configuration sont lues depuis le cache, ce qui accélère le chargement de chaque page.
+CacheEngine=Moteur de cache
+Configuration=Configuration
+Memcached=Memcached
+Redis=Redis
+ServerAddress=Adresse du serveur
+CacheConfigurationSaved=Configuration du cache enregistrée
+ErrorOnlyOneCacheEngine=Un seul moteur de cache peut être activé à la fois
+ErrorCacheFlushFailed=Le vidage du cache a échoué - vérifiez la configuration du moteur
+CachesFlushed=Cache vidé (%s entrées supprimées)
+FlushCaches=Vider les caches du module
+NoCacheEngineEnabled=Aucun moteur de cache activé
+CacheExtensionMissingInfo=L'extension PHP correspondante n'est pas installée sur ce serveur
+CachesMemcachedWarning=Attention : Memcached ne permet pas d'énumérer les entrées d'une seule application, le bouton de vidage vide donc tout le serveur. Préférez un serveur de cache dédié, ou Redis, qui ne supprime que les entrées de ce module.

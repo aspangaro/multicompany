@@ -46,6 +46,11 @@ function multicompany_prepare_head()
 	$head[$h][2] = 'options';
 	$h++;
 
+	$head[$h][0] = dol_buildpath("/multicompany/admin/caches.php", 1);
+	$head[$h][1] = $langs->trans("Caches");
+	$head[$h][2] = 'caches';
+	$h++;
+
 	$head[$h][0] = dol_buildpath("/multicompany/admin/about.php", 1);
 	$head[$h][1] = $langs->trans("About");
 	$head[$h][2] = 'about';
@@ -162,4 +167,273 @@ function ajax_mcconstantonoff($code)
 	$out .= "\n";
 
 	return $out;
+}
+
+/**
+ * Build the cache key prefix of this module, namespaced per installation so that
+ * a cache server shared by several Dolibarr instances never mixes their entries.
+ *
+ * @return	string		Cache key prefix
+ */
+function mcGetCachePrefix()
+{
+	global $dolibarr_main_db_name;
+
+	return 'mc_'.$dolibarr_main_db_name.'_';
+}
+
+/**
+ * Get a value from the configured cache engine (Memcached or Redis).
+ *
+ * @param	string	$key	Cache key (without the module prefix)
+ * @return	mixed		The cached value, or false when not found
+ */
+function getCache($key)
+{
+	if (empty($key)) {
+		return false;
+	}
+	$prefixed = mcGetCachePrefix().$key;
+
+	if (getDolGlobalInt('MULTICOMPANY_MEMCACHED_ENABLED')) {
+		$serveraddress = getDolGlobalString('MULTICOMPANY_MEMCACHED_SERVER', '127.0.0.1:11211');
+		$tmparray = explode(':', $serveraddress);
+		$host = $tmparray[0];
+		$port = (!empty($tmparray[1]) ? (int) $tmparray[1] : 11211);
+
+		if (class_exists('Memcached')) {
+			$m = new Memcached();
+			$m->addServer($host, $port);
+			$res = $m->get($prefixed);
+			if ($res !== false && $res !== null) {
+				return json_decode($res, true);
+			}
+			return false;
+		}
+		if (class_exists('Memcache')) {
+			$m = new Memcache();
+			@$m->addServer($host, $port);
+			$res = @$m->get($prefixed);
+			if ($res !== false && $res !== null) {
+				return json_decode($res, true);
+			}
+			return false;
+		}
+		return false;
+	}
+
+	if (getDolGlobalInt('MULTICOMPANY_REDIS_ENABLED') && class_exists('Redis')) {
+		$serveraddress = getDolGlobalString('MULTICOMPANY_REDIS_SERVER', '127.0.0.1:6379');
+		$tmparray = explode(':', $serveraddress);
+		$host = $tmparray[0];
+		$port = (!empty($tmparray[1]) ? (int) $tmparray[1] : 6379);
+
+		try {
+			$r = new Redis();
+			if (!@$r->connect($host, $port)) {
+				return false;
+			}
+			$password = getDolGlobalString('MULTICOMPANY_REDIS_PASSWORD');
+			if (!empty($password) && !@$r->auth($password)) {
+				return false;
+			}
+			$res = $r->get($prefixed);
+			if ($res !== false && $res !== null) {
+				return json_decode($res, true);
+			}
+			return false;
+		} catch (Exception $e) {
+			return false;
+		}
+	}
+
+	return false;
+}
+
+/**
+ * Store a value in the configured cache engine (Memcached or Redis).
+ *
+ * @param	string	$key	Cache key (without the module prefix)
+ * @param	mixed	$value	Value to cache (must be json encodable)
+ * @param	int		$ttl	Lifetime in seconds (3600 by default)
+ * @return	bool			True when stored
+ */
+function setCache($key, $value, $ttl = 3600)
+{
+	if (empty($key)) {
+		return false;
+	}
+	$prefixed = mcGetCachePrefix().$key;
+	$encoded = json_encode($value);
+	$ttl = max(60, (int) $ttl);
+
+	if (getDolGlobalInt('MULTICOMPANY_MEMCACHED_ENABLED')) {
+		$serveraddress = getDolGlobalString('MULTICOMPANY_MEMCACHED_SERVER', '127.0.0.1:11211');
+		$tmparray = explode(':', $serveraddress);
+		$host = $tmparray[0];
+		$port = (!empty($tmparray[1]) ? (int) $tmparray[1] : 11211);
+
+		if (class_exists('Memcached')) {
+			$m = new Memcached();
+			$m->addServer($host, $port);
+			return ($m->set($prefixed, $encoded, $ttl) ? true : false);
+		}
+		if (class_exists('Memcache')) {
+			$m = new Memcache();
+			@$m->addServer($host, $port);
+			return (@$m->set($prefixed, $encoded, 0, $ttl) ? true : false);
+		}
+		return false;
+	}
+
+	if (getDolGlobalInt('MULTICOMPANY_REDIS_ENABLED') && class_exists('Redis')) {
+		$serveraddress = getDolGlobalString('MULTICOMPANY_REDIS_SERVER', '127.0.0.1:6379');
+		$tmparray = explode(':', $serveraddress);
+		$host = $tmparray[0];
+		$port = (!empty($tmparray[1]) ? (int) $tmparray[1] : 6379);
+
+		try {
+			$r = new Redis();
+			if (!@$r->connect($host, $port)) {
+				return false;
+			}
+			$password = getDolGlobalString('MULTICOMPANY_REDIS_PASSWORD');
+			if (!empty($password) && !@$r->auth($password)) {
+				return false;
+			}
+			return ($r->setex($prefixed, $ttl, $encoded) ? true : false);
+		} catch (Exception $e) {
+			return false;
+		}
+	}
+
+	return false;
+}
+
+/**
+ * Remove a key from the configured cache engine (Memcached or Redis).
+ *
+ * @param	string	$key	Cache key (without the module prefix)
+ * @return	bool			True when deleted or not existing
+ */
+function clearCache($key)
+{
+	if (empty($key)) {
+		return false;
+	}
+	$prefixed = mcGetCachePrefix().$key;
+
+	if (getDolGlobalInt('MULTICOMPANY_MEMCACHED_ENABLED')) {
+		$serveraddress = getDolGlobalString('MULTICOMPANY_MEMCACHED_SERVER', '127.0.0.1:11211');
+		$tmparray = explode(':', $serveraddress);
+		$host = $tmparray[0];
+		$port = (!empty($tmparray[1]) ? (int) $tmparray[1] : 11211);
+
+		if (class_exists('Memcached')) {
+			$m = new Memcached();
+			$m->addServer($host, $port);
+			$m->delete($prefixed);
+			return true;
+		}
+		if (class_exists('Memcache')) {
+			$m = new Memcache();
+			@$m->addServer($host, $port);
+			@$m->delete($prefixed);
+			return true;
+		}
+		return false;
+	}
+
+	if (getDolGlobalInt('MULTICOMPANY_REDIS_ENABLED') && class_exists('Redis')) {
+		$serveraddress = getDolGlobalString('MULTICOMPANY_REDIS_SERVER', '127.0.0.1:6379');
+		$tmparray = explode(':', $serveraddress);
+		$host = $tmparray[0];
+		$port = (!empty($tmparray[1]) ? (int) $tmparray[1] : 6379);
+
+		try {
+			$r = new Redis();
+			if (!@$r->connect($host, $port)) {
+				return false;
+			}
+			$password = getDolGlobalString('MULTICOMPANY_REDIS_PASSWORD');
+			if (!empty($password) && !@$r->auth($password)) {
+				return false;
+			}
+			$r->del($prefixed);
+			return true;
+		} catch (Exception $e) {
+			return false;
+		}
+	}
+
+	return false;
+}
+
+/**
+ * Flush every entry of this module from the configured cache engine.
+ *
+ * Memcached has no enumeration: the whole server is flushed, which is the
+ * historical module behavior too - acceptable for a dedicated cache server,
+ * and the reason why this only ever runs from the explicit admin button.
+ * Redis can enumerate: only this module's own entries are deleted, so a
+ * server shared with other applications is left untouched.
+ *
+ * @return	bool|int		True (Redis: number of deleted keys), false if no engine available
+ */
+function mcFlushCache()
+{
+	$prefix = mcGetCachePrefix();
+
+	if (getDolGlobalInt('MULTICOMPANY_MEMCACHED_ENABLED')) {
+		$serveraddress = getDolGlobalString('MULTICOMPANY_MEMCACHED_SERVER', '127.0.0.1:11211');
+		$tmparray = explode(':', $serveraddress);
+		$host = $tmparray[0];
+		$port = (!empty($tmparray[1]) ? (int) $tmparray[1] : 11211);
+
+		if (class_exists('Memcached')) {
+			$m = new Memcached();
+			$m->addServer($host, $port);
+			return ($m->flush() ? true : false);
+		}
+		if (class_exists('Memcache')) {
+			$m = new Memcache();
+			@$m->addServer($host, $port);
+			return (@$m->flush() ? true : false);
+		}
+		return false;
+	}
+
+	if (getDolGlobalInt('MULTICOMPANY_REDIS_ENABLED') && class_exists('Redis')) {
+		$serveraddress = getDolGlobalString('MULTICOMPANY_REDIS_SERVER', '127.0.0.1:6379');
+		$tmparray = explode(':', $serveraddress);
+		$host = $tmparray[0];
+		$port = (!empty($tmparray[1]) ? (int) $tmparray[1] : 6379);
+
+		try {
+			$r = new Redis();
+			if (!@$r->connect($host, $port)) {
+				return false;
+			}
+			$password = getDolGlobalString('MULTICOMPANY_REDIS_PASSWORD');
+			if (!empty($password) && !@$r->auth($password)) {
+				return false;
+			}
+
+			$deleted = 0;
+			$r->setOption(Redis::OPT_SCAN, Redis::SCAN_RETRY);
+			$it = null;
+			$maxloops = 1000;
+			$pattern = addcslashes($prefix, '*?[]^\\').'*';
+			while ($maxloops-- > 0 && ($keys = $r->scan($it, $pattern, 500)) !== false) {
+				if (!empty($keys)) {
+					$deleted += (int) $r->del($keys);
+				}
+			}
+			return $deleted;
+		} catch (Exception $e) {
+			return false;
+		}
+	}
+
+	return false;
 }

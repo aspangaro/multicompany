@@ -90,3 +90,20 @@ ShareAllByDefaultInfo=Records of this type are shared with every eligible entity
 MulticompanyEntities=Companies
 FeatureNeedMulticompanyModuleInstalled=The MultiCompany module must be installed and enabled to use this feature
 MultiCompanySetupDesc=Create and manage the entities (companies) of this Dolibarr installation, their company identity and their sharing configuration.
+
+# Caches
+Caches=Caches
+CachesDesc=Cache engine used for the entity objects and constants (Memcached or Redis). When enabled, the entities and their configuration are read from the cache, which speeds up every page load.
+CacheEngine=Cache engine
+Configuration=Configuration
+Memcached=Memcached
+Redis=Redis
+ServerAddress=Server address
+CacheConfigurationSaved=Cache configuration saved
+ErrorOnlyOneCacheEngine=Only one cache engine can be enabled at a time
+ErrorCacheFlushFailed=The cache flush failed - check the engine configuration
+CachesFlushed=Cache flushed (%s entries deleted)
+FlushCaches=Flush the module caches
+NoCacheEngineEnabled=No cache engine enabled
+CacheExtensionMissingInfo=The corresponding PHP extension is not installed on this server
+CachesMemcachedWarning=Warning: Memcached has no way to enumerate the entries of a single application, so the flush button empties the whole server. Prefer a dedicated cache server, or Redis, which only deletes the entries of this module.

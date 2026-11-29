@@ -27,6 +27,8 @@ management endpoints restricted to the superadmin account on top of module
 rights
 NEW admin pages rewritten with a reduced dependency surface: Entities, Options
 and About tabs
+NEW migration helper script scripts/migrate_from_historical.php: idempotent, never drops data, completes the database structures expected by the rewrite (llx_entity columns, llx_entity_element_sharing table and index), backfills the absent MULTICOMPANY_* constants with their defaults, updates MULTICOMPANY_MAIN_VERSION, and prints a full report (--dryrun supported, closes #1)
+NEW cache layer (Memcached / Redis) for entity objects and constants: lib functions getCache()/setCache()/clearCache()/mcFlushCache(), DAO cache reads and invalidation, and a "Caches" admin tab to configure the engine, its server, and flush the module entries (closes #2)
 COMPAT same module directory name (multicompany), same $mc object API
 (ActionsMulticompany), same DAO class (DaoMulticompany), same REST API class
 name (Multicompany), same llx_entity / llx_entity_element_sharing tables,

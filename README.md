@@ -34,6 +34,10 @@ compatible** with it:
   language, ...).
 - REST API (explorer: `/api/index.php/explorer`), superadmin-only for entity
   management, with dry-run modes for destructive operations.
+- Optional cache layer (Memcached or Redis) for entity objects and constants,
+  configurable from the module "Caches" tab.
+- Migration helper script from the historical module:
+  `scripts/migrate_from_historical.php` (idempotent, `--dryrun` supported).
 
 ## Requirements
 
@@ -60,12 +64,26 @@ compatible** with it:
 ## Upgrade from the historical module
 
 The module is installed in place of the historical one (same directory name,
-same tables, same constants). Activate/deactivate steps:
+same tables, same constants): no data has to be converted, only the files
+differ. Steps:
 
 1. Back up your database and documents directory.
 2. Replace the old `htdocs/custom/multicompany` directory with this one.
-3. Disable then re-enable the module from the master entity, with the
-   superadmin account.
+3. Run the migration helper (optional but recommended, also usable as a pure
+   compatibility checker):
+
+   ```
+   php htdocs/custom/multicompany/scripts/migrate_from_historical.php --dryrun
+   php htdocs/custom/multicompany/scripts/migrate_from_historical.php
+   ```
+
+   It is idempotent (safe to run twice), completes the database structures the
+   rewrite expects (missing columns, `llx_entity_element_sharing` table and
+   index), backfills the absent `MULTICOMPANY_*` constants with their default
+   values (existing values are never touched), and updates
+   `MULTICOMPANY_MAIN_VERSION`.
+4. Disable then re-enable the module from the master entity, with the
+   superadmin account, so the core refreshes its module registration.
 
 ## License
 
