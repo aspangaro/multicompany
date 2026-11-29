@@ -111,6 +111,8 @@ if (($action == 'create' || $action == 'update') && $user->admin && empty($user-
 		}
 	}
 
+	$templateid = GETPOSTINT('templateid');
+
 	if (empty($error)) {
 		$db->begin();
 
@@ -122,11 +124,30 @@ if (($action == 'create' || $action == 'update') && $user->admin && empty($user-
 			$dao->visible = (!empty($visible) ? 1 : 0);
 			$dao->active = (!empty($active) ? 1 : 0);
 			$dao->options = array('sharings' => array());
+			if (!empty($templateid)) {
+				// Keep a record of the source template on the created entity
+				$dao->options['createdfromtemplate'] = (int) $templateid;
+			}
 
 			$ret = $dao->create($user);
 			if ($ret < 0) {
 				$error++;
 				setEventMessages($dao->error, $dao->errors, 'errors');
+			} elseif (!empty($templateid)) {
+				// Seed the new entity with a copy of the template's own llx_const and
+				// boxes definitions rows (module states, boxes activation, ...)
+				$sqlcopy = "INSERT INTO ".MAIN_DB_PREFIX."const (name, type, value, note, visible, entity)";
+				$sqlcopy .= " SELECT name, type, value, note, visible, ".((int) $dao->id);
+				$sqlcopy .= " FROM ".MAIN_DB_PREFIX."const WHERE entity = ".((int) $templateid);
+				if (!$db->query($sqlcopy)) {
+					$error++;
+					setEventMessages($db->lasterror(), null, 'errors');
+				}
+
+				$sqlboxes = "INSERT INTO ".MAIN_DB_PREFIX."boxes_def (file, title, note, position, entity)";
+				$sqlboxes .= " SELECT file, title, note, position, ".((int) $dao->id);
+				$sqlboxes .= " FROM ".MAIN_DB_PREFIX."boxes_def WHERE entity = ".((int) $templateid);
+				$db->query($sqlboxes);	// boxes are not blocking on failure
 			}
 		} else {
 			$ret = $dao->fetch($id, null, false);
@@ -294,6 +315,29 @@ if ($action == 'create' || $action == 'edit') {
 		print '<td><input class="minwidth300" type="text" name="url" value="'.dol_escape_htmltag($urlvalue).'"></td>';
 		print '<td class="opacitymedium">'.$langs->trans("RedirectDomainNameInfo").'</td></tr>';
 
+		// Creation from a template entity (MULTICOMPANY_TEMPLATE_MANAGEMENT)
+		if ($action == 'create' && getDolGlobalInt('MULTICOMPANY_TEMPLATE_MANAGEMENT')) {
+			$daoedit->getEntities(false, array(), true);
+			$templates = array();
+			foreach ($daoedit->entities as $entitycandidate) {
+				if ($entitycandidate->visible == 2) {
+					$templates[$entitycandidate->id] = $entitycandidate->label;
+				}
+			}
+			if (!empty($templates)) {
+				print '<tr><td>'.$langs->trans("CreateFromTemplate").'</td>';
+				print '<td colspan="2">';
+				print img_picto('', 'clone', 'class="pictofixedwidth"');
+				print '<select class="flat" name="templateid">';
+				print '<option value="0" selected>'.$langs->trans("NoTemplate").'</option>';
+				foreach ($templates as $templatekey => $templatelabel) {
+					print '<option value="'.((int) $templatekey).'">'.dol_escape_htmltag($templatelabel).'</option>';
+				}
+				print '</select>';
+				print '</td></tr>';
+			}
+		}
+
 		// Visible / Active (the yesno select posts 'yes'/'no', the entity row stores 0/1)
 		$visible = GETPOSTISSET('visible') ? ((GETPOST('visible', 'alpha') == 'yes' || GETPOSTINT('visible') == 1) ? 1 : 0) : ($action == 'edit' ? $daoedit->visible : 1);
 		$active = GETPOSTISSET('active') ? ((GETPOST('active', 'alpha') == 'yes' || GETPOSTINT('active') == 1) ? 1 : 0) : ($action == 'edit' ? $daoedit->active : 1);
@@ -417,6 +461,13 @@ if (empty($action) || $action == 'confirm_delete') {
 			print '<a href="'.dol_escape_htmltag($editurl).'">'.dol_escape_htmltag($entity->label).'</a>';
 			if ((int) $entity->id == 1) {
 				print ' <span class="opacitymedium">('.$langs->trans("MasterEntity").')</span>';
+			}
+			if ($entity->visible == 2) {
+				print ' '.img_picto($langs->trans("TemplateOfEntity"), 'clone');
+				print ' <span class="opacitymedium">('.$langs->trans("TemplateOfEntity").')</span>';
+			}
+			if (!empty($entity->options['createdfromtemplate'])) {
+				print ' <span class="opacitymedium">('.$langs->trans("CreatedFromTemplate").')</span>';
 			}
 			print '</td>';
 

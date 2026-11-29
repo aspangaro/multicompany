@@ -107,3 +107,46 @@ FlushCaches=Vider les caches du module
 NoCacheEngineEnabled=Aucun moteur de cache activé
 CacheExtensionMissingInfo=L'extension PHP correspondante n'est pas installée sur ce serveur
 CachesMemcachedWarning=Attention : Memcached ne permet pas d'énumérer les entrées d'une seule application, le bouton de vidage vide donc tout le serveur. Préférez un serveur de cache dédié, ou Redis, qui ne supprime que les entrées de ce module.
+
+# Templates
+TemplateOfEntity=Modèle d'entité
+CreatedFromTemplate=Créée depuis un modèle
+CreateFromTemplate=Créer depuis un modèle d'entité
+NoTemplate=Aucun
+
+# Sharing by element widget
+SharedWithEntities=Partagé avec les entités
+SharingByElementNotEnabled=Le partage par élément n'est pas activé
+
+# Dictionaries
+CustomDictionaries=Dictionnaires personnalisables
+CustomDictionariesDesc=Portée des dictionnaires personnalisables pour les entités : chaque entité peut utiliser le dictionnaire de l'entité maître tel quel, conserver son propre dictionnaire, ou étendre le dictionnaire maître avec ses propres lignes. Lorsque rien n'est configuré, le comportement natif de Dolibarr s'applique.
+Dictionary=Dictionnaire
+DictionaryMode=Mode du dictionnaire
+DictionaryOfMasterEntity=Dictionnaire de l'entité maître
+DictionaryOfCurrentEntity=Dictionnaire de l'entité courante
+DictionaryOfCurrentAndMasterEntity=Dictionnaire maître étendu par cette entité
+DictionariesConfigurationSaved=Configuration des dictionnaires enregistrée
+
+# LDAP
+LdapAuthUseEntityConfig=L'authentification LDAP utilise la configuration de chaque entité
+LdapAuthUseEntityConfigInfo=Mode d'authentification 'ldapmc' (définir $dolibarr_main_authentication='ldapmc' dans conf.php) : chaque entité s'authentifie auprès de son propre serveur LDAP, lu dans ses propres constantes LDAP_* (écrites par la page de configuration du module LDAP ouverte depuis cette entité), avec repli sur les paramètres globaux $dolibarr_main_auth_ldap_* de conf.php.
+
+# Import
+DolibarrImport=Importer une base Dolibarr
+ImportDesc=Importe une base Dolibarr autonome existante (une société, sans module multi-sociétés) dans une nouvelle entité de cette installation : sa configuration, ses tiers, contacts, produits et catégories.
+SourceDatabase=Base source
+DatabaseName=Nom de la base
+TablePrefix=Préfixe des tables
+SourceDocumentsRoot=Répertoire des documents source
+SourceDocumentsRootInfo=Chemin du répertoire des documents de l'installation source, sur ce serveur (vide pour ne pas copier les documents)
+TargetEntity=Entité cible
+CopyDocuments=Copier aussi le répertoire des documents
+LaunchImport=Lancer l'import
+ImportReport=Rapport d'import
+ImportDone=Import terminé dans l'entité « %s »
+ImportFailed=Échec de l'import
+ImportSourceConnectionFailed=Échec de connexion à la base source
+ImportSourceReadFailed=Échec de lecture de la base source
+ImportIdCollision=Collision d'identifiants dans la table cible : l'import conserve les identifiants source et ne peut pas s'exécuter, importez ces données dans une entité dont les tables n'utilisent pas encore ces identifiants
+ImportLimitations=Limites : l'import conserve les identifiants source (tiers, contacts, produits, catégories et leurs champs complémentaires) et s'interrompt à la moindre collision ; les documents métier (factures, commandes, ...) et les liens entre catégories et enregistrements ne sont pas importés. La fonction est expérimentale (niveau de fonctionnalités > 1) : testez-la sur une copie et sauvegardez toujours avant de la lancer.

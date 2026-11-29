@@ -27,6 +27,7 @@ require '../../main.inc.php';
 require_once DOL_DOCUMENT_ROOT.'/core/lib/admin.lib.php';
 dol_include_once('/multicompany/class/actions_multicompany.class.php');
 dol_include_once('/multicompany/lib/multicompany.lib.php');
+dol_include_once('/multicompany/class/dao_multicompany.class.php');
 
 // Access control: the options can only be managed by the superadmin
 if (empty($user->admin) || !empty($user->entity)) {
@@ -115,6 +116,28 @@ if ($action == 'set' || $action == 'del') {
 }
 
 
+if ($action == 'savedicts' && $user->admin && empty($user->entity)) {
+	$dicts = mcGetCustomDicts();
+	foreach (array_keys($dicts) as $dicttable) {
+		$mode = GETPOST('dict_'.$dicttable, 'int');
+		if ($mode === '' || $mode === null) {
+			$mode = 0;
+		}
+		$mode = max(0, min(2, (int) $mode));
+		dolibarr_set_const($db, 'MULTICOMPANY_'.strtoupper($dicttable).'_CUSTOM_ENABLED', $mode, 'chaine', 0, '', 0);
+	}
+
+	// Per-entity LDAP authentication switch
+	$ldapuseentity = GETPOSTINT('MULTICOMPANY_LDAP_AUTH_USE_ENTITY_CONFIG');
+	dolibarr_set_const($db, "MULTICOMPANY_LDAP_AUTH_USE_ENTITY_CONFIG", $ldapuseentity, 'chaine', 0, '', 0);
+
+	setEventMessages($langs->trans("DictionariesConfigurationSaved"), null);
+
+	header("Location: ".$_SERVER["PHP_SELF"]);
+	exit;
+}
+
+
 /*
  * View
  */
@@ -176,6 +199,74 @@ foreach ($constlist as $constname) {
 
 print '</table>';
 print '</div>';
+
+// Customizable dictionaries
+$dicts = mcGetCustomDicts();
+
+print '<br>';
+print load_fiche_titre($langs->trans("CustomDictionaries"), '', 'book');
+
+print '<form action="'.$_SERVER["PHP_SELF"].'" method="post">';
+print '<input type="hidden" name="token" value="'.newToken().'">';
+print '<input type="hidden" name="action" value="savedicts">';
+
+print '<div class="opacitymedium">'.$langs->trans("CustomDictionariesDesc").'</div>';
+print '<br>';
+
+print '<div class="div-table-responsive">';
+print '<table class="noborder centpercent">';
+
+print '<tr class="liste_titre">';
+print '<td>'.$langs->trans("Dictionary").'</td>';
+print '<td class="center">'.$langs->trans("DictionaryMode").'</td>';
+print '</tr>';
+
+$dictmodes = array(
+	0 => $langs->trans("DictionaryOfMasterEntity"),
+	1 => $langs->trans("DictionaryOfCurrentEntity"),
+	2 => $langs->trans("DictionaryOfCurrentAndMasterEntity")
+);
+
+foreach ($dicts as $dicttable => $dictparams) {
+	$currentmode = getDolGlobalString('MULTICOMPANY_'.strtoupper($dicttable).'_CUSTOM_ENABLED');
+	$currentmode = ($currentmode === '' ? 0 : (int) $currentmode);
+
+	print '<tr class="oddeven">';
+	print '<td>';
+	print img_picto('', 'book', 'class="pictofixedwidth"');
+	print $langs->trans($dictparams['label']);
+	print ' <span class="opacitymedium">('.MAIN_DB_PREFIX.$dicttable.')</span>';
+	print '</td>';
+	print '<td class="center">';
+	print '<select class="flat" name="dict_'.$dicttable.'">';
+	foreach ($dictmodes as $modekey => $modelabel) {
+		print '<option value="'.$modekey.'"'.($currentmode === $modekey ? ' selected' : '').'>'.dol_escape_htmltag($modelabel).'</option>';
+	}
+	print '</select>';
+	print '</td>';
+	print '</tr>';
+}
+
+// Per-entity LDAP authentication switch (login handler 'ldapmc')
+print '<tr class="oddeven">';
+print '<td>';
+print img_picto('', 'globe', 'class="pictofixedwidth"');
+print $langs->trans("LdapAuthUseEntityConfig");
+print ' '.$form->textwithpicto('', $langs->trans("LdapAuthUseEntityConfigInfo"), 1, 'help');
+print '</td>';
+print '<td class="center">';
+print $form->selectyesno('MULTICOMPANY_LDAP_AUTH_USE_ENTITY_CONFIG', getDolGlobalInt('MULTICOMPANY_LDAP_AUTH_USE_ENTITY_CONFIG'), 1);
+print '</td>';
+print '</tr>';
+
+print '</table>';
+print '</div>';
+
+print '<div class="center">';
+print '<input type="submit" class="button button-save" name="save" value="'.dol_escape_htmltag($langs->trans("Save")).'">';
+print '</div>';
+
+print '</form>';
 
 print '<br>';
 print '<div class="opacitymedium small">';

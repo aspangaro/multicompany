@@ -107,7 +107,9 @@ class modMultiCompany extends DolibarrModules
 					'groupperms',
 					'thirdpartycard',
 					'thirdpartylist',
+					'contactcard',
 					'contactlist',
+					'dictionaryadmin',
 					'productcard',
 					'productservicelist',
 					'categorycard',
@@ -161,7 +163,8 @@ class modMultiCompany extends DolibarrModules
 			21 => array('MULTICOMPANY_MEMCACHED_SERVER', 'chaine', '127.0.0.1:11211', 'Memcached server address (host:port)', 0, 'multicompany', 0),
 			22 => array('MULTICOMPANY_REDIS_ENABLED', 'chaine', '0', 'Enable the Redis cache engine for entity objects and constants', 0, 'multicompany', 0),
 			23 => array('MULTICOMPANY_REDIS_SERVER', 'chaine', '127.0.0.1:6379', 'Redis server address (host:port)', 0, 'multicompany', 0),
-			24 => array('MULTICOMPANY_REDIS_PASSWORD', 'chaine', '', 'Redis server password (empty for none)', 0, 'multicompany', 0)
+			24 => array('MULTICOMPANY_REDIS_PASSWORD', 'chaine', '', 'Redis server password (empty for none)', 0, 'multicompany', 0),
+			25 => array('MULTICOMPANY_LDAP_AUTH_USE_ENTITY_CONFIG', 'chaine', '0', 'LDAP authentication (mode ldapmc) uses the target entity own LDAP configuration, with fallback to the global conf.php parameters', 1, 'multicompany', 0)
 		);
 
 		// Boxes

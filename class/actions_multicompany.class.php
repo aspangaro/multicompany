@@ -283,6 +283,21 @@ class ActionsMulticompany
 			$out .= '0,';
 		}
 
+		// Customizable dictionaries: when a mode is configured for this dictionary,
+		// it overrides the entity scoping entirely
+		if (mcIsCustomDict($element)) {
+			$dictmode = mcGetDictMode($element);
+			if ($dictmode !== null && (int) $conf->entity > 1) {
+				if ($dictmode == 1) {
+					return (string) ((int) $conf->entity);
+				} elseif ($dictmode == 2) {
+					return '1,'.((int) $conf->entity);
+				} else {
+					return '1';
+				}
+			}
+		}
+
 		$out .= (int) $conf->entity;
 
 		$sharekey = $this->getSharingElementKey($element);
@@ -574,6 +589,168 @@ class ActionsMulticompany
 		$this->resprints .= '<div class="tagtd login_table_extra_line_content">';
 		$this->resprints .= $this->select_entities($selected, 'entity');
 		$this->resprints .= '</div></div>';
+
+		return 0;
+	}
+
+	/**
+	 * Hook called on the object cards (extrafields area): print the fine-grained
+	 * "sharing by element" box for the supported elements, when the feature is
+	 * enabled and the user is allowed to manage the sharing granularity.
+	 *
+	 * @param	array	$parameters		Hook parameters
+	 * @param	object	$object			The card object
+	 * @param	string	$action			Current action
+	 * @return	int						0 (hook output is added through $this->resprints)
+	 */
+	public function formObjectOptions($parameters, &$object, &$action = '')
+	{
+		global $conf, $langs;
+
+		if (!is_object($object) || empty($object->id) || ($action != '' && $action != 'view' && $action != 'updateedit')) {
+			return 0;
+		}
+		if (!isModEnabled('multicompany') || !getDolGlobalInt('MULTICOMPANY_SHARING_BYELEMENT_ENABLED')) {
+			return 0;
+		}
+
+		// Map the Dolibarr element name to the sharing element key
+		$elementmap = array(
+			'societe'		=> 'thirdparty',
+			'thirdparty'	=> 'thirdparty',
+			'contact'		=> 'contact',
+			'socpeople'		=> 'contact',
+			'product'		=> 'product',
+			'service'		=> 'product',
+			'categorie'		=> 'category',
+			'category'		=> 'category'
+		);
+		if (empty($object->element) || !isset($elementmap[$object->element])) {
+			return 0;
+		}
+		$element = $elementmap[$object->element];
+
+		if (!getDolGlobalInt('MULTICOMPANY_'.strtoupper($element).'_SHARING_BYELEMENT_ENABLED')) {
+			return 0;
+		}
+		if (!userCanManageSharingGranularity($element)) {
+			return 0;
+		}
+
+		$langs->load('multicompany@multicompany');
+
+		// Entities eligible as sharing partners: every other active, non-template entity
+		$this->dao->getEntities(true, array(), false);
+		$eligible = array();
+		foreach ($this->dao->entities as $otherentity) {
+			if ((int) $otherentity->id !== (int) $conf->entity && $otherentity->visible != 2) {
+				$eligible[(int) $otherentity->id] = $otherentity->label;
+			}
+		}
+		if (empty($eligible)) {
+			return 0;
+		}
+
+		// Current sharings of this record, with the same eligible-entities computation
+		// the read side of the REST API uses (inversion in "share all by default" mode)
+		$sharings = $this->dao->getListOfSharingsByElement($element, (int) $object->id, (int) $conf->entity, true);
+		$current = (is_array($sharings) && isset($sharings[(int) $object->id]) && is_array($sharings[(int) $object->id])) ? $sharings[(int) $object->id] : array();
+
+		$out = '';
+		$out .= '<!-- multicompany sharing by element -->'."\n";
+		$out .= '<script type="text/javascript">'."\n";
+		$out .= '	$(document).ready(function() {'."\n";
+		$out .= '		$("#mcbyelement-save").click(function() {'."\n";
+		$out .= '			var entities = [];'."\n";
+		$out .= '			$(".mcbyelement-checkbox:checked").each(function() { entities.push($(this).val()); });'."\n";
+		$out .= '			$.post(\''.dol_buildpath('/multicompany/core/ajax/functions.php', 1).'\', {'."\n";
+		$out .= '				action: "setSharingsByElement",'."\n";
+		$out .= '				element: "'.$element.'",'."\n";
+		$out .= '				fk_element: '.((int) $object->id).','."\n";
+		$out .= '				entities: entities,'."\n";
+		$out .= '				token: \''.currentToken().'\''."\n";
+		$out .= '			}).always(function() { location.reload(); });'."\n";
+		$out .= '		});'."\n";
+		$out .= '	});'."\n";
+		$out .= '</script>'."\n";
+
+		$out .= '<tr><td class="tdtop">'.$langs->trans("SharedWithEntities").'</td>';
+		$out .= '<td colspan="3">';
+		foreach ($eligible as $entityid => $entitylabel) {
+			$out .= '<label class="multisharing">';
+			$out .= '<input type="checkbox" class="flat mcbyelement-checkbox" value="'.((int) $entityid).'"'.(in_array($entityid, array_map('intval', $current)) ? ' checked' : '').'> ';
+			$out .= dol_escape_htmltag($entitylabel);
+			$out .= '</label> ';
+		}
+		$out .= ' <input type="button" id="mcbyelement-save" class="button smallpaddingimp" value="'.dol_escape_htmltag($langs->trans("Save")).'">';
+		$out .= '</td></tr>'."\n";
+
+		$this->resprints .= $out;
+
+		return 0;
+	}
+
+	/**
+	 * Hook called on each row of a dictionary list (admin/dict.php). In "master
+	 * dictionary extended by this entity" mode (2), the rows owned by the master
+	 * entity must stay read-only from here: acting on them would change the master
+	 * dictionary for every entity at once. We only collect the row ids; the
+	 * printCommonFooter() hook then neutralizes their action buttons.
+	 *
+	 * @param	array	$parameters		Hook parameters ('fieldlist', 'tabname')
+	 * @param	object	$object			Current dictionary row
+	 * @param	string	$action			Current action
+	 * @return	int						0
+	 */
+	public function viewDictionaryFieldlist($parameters, &$object, &$action = '')
+	{
+		global $conf;
+
+		if (!isModEnabled('multicompany') || empty($parameters['tabname']) || !is_object($object) || !isset($object->entity)) {
+			return 0;
+		}
+
+		$table = str_replace(MAIN_DB_PREFIX, '', $parameters['tabname']);
+		if (!mcIsCustomDict($table) || (int) mcGetDictMode($table) !== 2) {
+			return 0;
+		}
+
+		if ((int) $object->entity !== (int) $conf->entity && !empty($object->rowid)) {
+			$this->results[] = (int) $object->rowid;
+		}
+
+		return 0;
+	}
+
+	/**
+	 * Hook called at the bottom of every page: neutralize the action buttons of the
+	 * master entity dictionary rows collected by viewDictionaryFieldlist().
+	 *
+	 * @param	array	$parameters		Hook parameters
+	 * @param	object	$object			Current object
+	 * @param	string	$action			Current action
+	 * @return	int						0
+	 */
+	public function printCommonFooter($parameters, &$object, &$action = '')
+	{
+		global $conf;
+
+		if (empty($this->results) || !is_array($this->results) || empty($parameters['context']) || strpos((string) $parameters['context'], 'dictionaryadmin') === false) {
+			return 0;
+		}
+
+		$foreignids = array_values(array_unique(array_map('intval', $this->results)));
+
+		$this->resprints .= '<script type="text/javascript">'."\n";
+		$this->resprints .= '	$(document).ready(function() {'."\n";
+		$this->resprints .= '		var foreignids = '.json_encode($foreignids).';'."\n";
+		$this->resprints .= '		$.each(foreignids, function(i, rowid) {'."\n";
+		$this->resprints .= '			$("a[href*='rowid=" + rowid + "']").each(function() {'."\n";
+		$this->resprints .= '				$(this).css({opacity: 0.3, "pointer-events": "none"});'."\n";
+		$this->resprints .= '			});'."\n";
+		$this->resprints .= '		});'."\n";
+		$this->resprints .= '	});'."\n";
+		$this->resprints .= '</script>'."\n";
 
 		return 0;
 	}

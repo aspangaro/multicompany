@@ -107,3 +107,46 @@ FlushCaches=Flush the module caches
 NoCacheEngineEnabled=No cache engine enabled
 CacheExtensionMissingInfo=The corresponding PHP extension is not installed on this server
 CachesMemcachedWarning=Warning: Memcached has no way to enumerate the entries of a single application, so the flush button empties the whole server. Prefer a dedicated cache server, or Redis, which only deletes the entries of this module.
+
+# Templates
+TemplateOfEntity=Entity template
+CreatedFromTemplate=Created from a template
+CreateFromTemplate=Create from a template entity
+NoTemplate=None
+
+# Sharing by element widget
+SharedWithEntities=Shared with entities
+SharingByElementNotEnabled=Sharing by element is not enabled
+
+# Dictionaries
+CustomDictionaries=Customizable dictionaries
+CustomDictionariesDesc=Scope of the customizable dictionaries for the entities: each entity can use the master entity dictionary as is, keep its own dictionary, or extend the master dictionary with its own rows. When never configured, the native Dolibarr behavior applies.
+Dictionary=Dictionary
+DictionaryMode=Dictionary mode
+DictionaryOfMasterEntity=Master entity dictionary
+DictionaryOfCurrentEntity=Current entity dictionary
+DictionaryOfCurrentAndMasterEntity=Master dictionary extended by this entity
+DictionariesConfigurationSaved=Dictionaries configuration saved
+
+# LDAP
+LdapAuthUseEntityConfig=LDAP authentication uses each entity configuration
+LdapAuthUseEntityConfigInfo=Authentication mode 'ldapmc' (set $dolibarr_main_authentication='ldapmc' in conf.php): each entity authenticates against its own LDAP server, read from its own LDAP_* constants (written by the LDAP module setup page when opened from inside that entity), with fallback to the global $dolibarr_main_auth_ldap_* parameters of conf.php.
+
+# Import
+DolibarrImport=Import a Dolibarr database
+ImportDesc=Import an existing standalone Dolibarr database (one company, no multicompany) into a new entity of this installation: its configuration, third parties, contacts, products and categories.
+SourceDatabase=Source database
+DatabaseName=Database name
+TablePrefix=Table prefix
+SourceDocumentsRoot=Source documents directory
+SourceDocumentsRootInfo=Path of the documents directory of the source installation, on this server (empty to skip the documents copy)
+TargetEntity=Target entity
+CopyDocuments=Also copy the documents directory
+LaunchImport=Launch the import
+ImportReport=Import report
+ImportDone=Import done into entity "%s"
+ImportFailed=Import failed
+ImportSourceConnectionFailed=Connection to the source database failed
+ImportSourceReadFailed=Reading the source database failed
+ImportIdCollision=Id collision in the target table: the import keeps the source ids and can not run, import this data into an entity whose tables do not use those ids yet
+ImportLimitations=Limitations: the import keeps the source rowids (third parties, contacts, products, categories and their extrafields) and aborts on any id collision; business documents (invoices, orders, ...) and cross links between categories and records are not imported. The feature is experimental (features level > 1): test it on a copy, and always back up before running it.

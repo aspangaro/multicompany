@@ -46,6 +46,13 @@ function multicompany_prepare_head()
 	$head[$h][2] = 'options';
 	$h++;
 
+	if (getDolGlobalInt('MULTICOMPANY_FEATURES_LEVEL') > 1) {
+		$head[$h][0] = dol_buildpath("/multicompany/admin/import.php", 1);
+		$head[$h][1] = $langs->trans("DolibarrImport");
+		$head[$h][2] = 'import';
+		$h++;
+	}
+
 	$head[$h][0] = dol_buildpath("/multicompany/admin/caches.php", 1);
 	$head[$h][1] = $langs->trans("Caches");
 	$head[$h][2] = 'caches';
@@ -436,4 +443,72 @@ function mcFlushCache()
 	}
 
 	return false;
+}
+
+/**
+ * The dictionaries that can be customized per entity. Each entry:
+ * table name (without prefix) => array('label' => translation key, 'uniquekey' => natural key columns)
+ *
+ * @return	array<string,array{label:string,uniquekey?:array<string>}>
+ */
+function mcGetCustomDicts()
+{
+	return array(
+		'c_paiement'			=> array('label' => 'DictionaryPaymentModes'),
+		'c_payment_term'		=> array('label' => 'DictionaryPaymentConditions'),
+		'c_tva'					=> array('label' => 'DictionaryVAT', 'uniquekey' => array('code', 'taux')),
+		'c_socialnetworks'		=> array('label' => 'DictionarySocialNetworks'),
+		'c_type_container'		=> array('label' => 'DictionaryTypeOfContainer'),
+		'c_ticket_type'			=> array('label' => 'TicketTypeRequest'),
+		'c_ticket_severity'		=> array('label' => 'TicketSeverity'),
+		'c_ticket_category'		=> array('label' => 'TicketCategory'),
+		'c_holiday_types'		=> array('label' => 'DictionaryHolidayTypes'),
+		'c_hrm_public_holiday'	=> array('label' => 'DictionaryPublicHolidays'),
+		'accounting_journal'		=> array('label' => 'AccountingJournal')
+	);
+}
+
+/**
+ * Whether a table (without prefix) is one of the customizable dictionaries
+ *
+ * @param	string	$table		Table name without prefix
+ * @return	bool
+ */
+function mcIsCustomDict($table)
+{
+	$table = preg_replace('/^'.preg_quote(MAIN_DB_PREFIX, '/').'/', '', (string) $table);
+
+	return array_key_exists($table, mcGetCustomDicts());
+}
+
+/**
+ * Customization mode of a dictionary for the current entity:
+ * 0 = master entity dictionary used as is,
+ * 1 = own dictionary,
+ * 2 = master dictionary extended by this entity.
+ * Returns null when the mode was never configured (no override applied, native
+ * Dolibarr behavior): an existing installation must not see its dictionaries
+ * change scope just because the module was activated.
+ *
+ * @param	string	$table		Table name without prefix
+ * @return	int|null
+ */
+function mcGetDictMode($table)
+{
+	$table = preg_replace('/^'.preg_quote(MAIN_DB_PREFIX, '/').'/', '', (string) $table);
+
+	$dicts = mcGetCustomDicts();
+	if (!isset($dicts[$table])) {
+		return null;
+	}
+
+	$constname = 'MULTICOMPANY_'.strtoupper($table).'_CUSTOM_ENABLED';
+	$value = getDolGlobalString($constname);
+	if ($value === '') {
+		return null;
+	}
+
+	$mode = (int) $value;
+
+	return (($mode >= 0 && $mode <= 2) ? $mode : null);
 }

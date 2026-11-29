@@ -38,6 +38,16 @@ compatible** with it:
   configurable from the module "Caches" tab.
 - Migration helper script from the historical module:
   `scripts/migrate_from_historical.php` (idempotent, `--dryrun` supported).
+- Template entities: create a new entity seeded from a template entity
+  (constants and boxes definitions copied, source template recorded).
+- Fine-grained "sharing by element" widget on the third party, contact,
+  product and category cards.
+- Customizable dictionaries: per dictionary, each entity uses the master
+  dictionary, its own, or the master one extended by its own rows.
+- Per-entity LDAP authentication (login mode `ldapmc`), each entity against its
+  own LDAP server.
+- Experimental import tool: import a standalone Dolibarr database into a new
+  entity (features level > 1).
 
 ## Requirements
 
